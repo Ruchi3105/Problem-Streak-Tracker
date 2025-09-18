@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Problem Streak Tracker</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            max-width: 500px;
+            width: 100%;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #ff6b6b, #4ecdc4, #45b7d1, #96ceb4, #feca57);
+            background-size: 300% 100%;
+            animation: gradientShift 3s ease-in-out infinite;
+        }
+
+        @keyframes gradientShift {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+
+        h1 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+            font-weight: 700;
+        }
+
+        .subtitle {
+            color: #7f8c8d;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+
+        .streak-display {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 30px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            position: relative;
+        }
+
+        .current-streak {
+            font-size: 3em;
+            font-weight: bold;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .streak-label {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .progress-bar {
+            background: rgba(255, 255, 255, 0.2);
+            height: 10px;
+            border-radius: 5px;
+            margin: 20px 0;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            background: linear-gradient(90deg, #ff6b6b, #4ecdc4);
+            height: 100%;
+            border-radius: 5px;
+            transition: width 0.5s ease;
+            position: relative;
+        }
+
+        .progress-fill::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            animation: shimmer 2s infinite;
+        }
+
+        @keyframes shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        .input-section {
+            margin-bottom: 30px;
+        }
+
+        .problem-input {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1.1em;
+            margin-bottom: 15px;
+            transition: border-color 0.3s ease;
+        }
+
+        .problem-input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .submit-btn {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            width: 100%;
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .submit-btn:active {
+            transform: translateY(0);
+        }
+
+        .problem-history {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .problem-item {
+            background: white;
+            padding: 10px;
+            margin: 5px 0;
+            border-radius: 5px;
+            border-left: 4px solid #667eea;
+            font-family: monospace;
+        }
+
+        .completed-streaks {
+            margin-top: 20px;
+            padding: 15px;
+            background: #e8f5e8;
+            border-radius: 10px;
+        }
+
+        .streak-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #28a745, #20c997);
+            color: white;
+            padding: 8px 15px;
+            border-radius: 20px;
+            margin: 5px;
+            font-weight: 600;
+            box-shadow: 0 4px 8px rgba(40, 167, 69, 0.3);
+        }
+
+        /* Celebration Animation */
+        .celebration {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1000;
+        }
+
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: #ff6b6b;
+            animation: confetti-fall 3s linear infinite;
+        }
+
+        @keyframes confetti-fall {
+            0% {
+                transform: translateY(-100vh) rotate(0deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(100vh) rotate(360deg);
+                opacity: 0;
+            }
+        }
+
+        .celebration-modal {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+            z-index: 1001;
+            animation: modalPop 0.5s ease-out;
+        }
+
+        @keyframes modalPop {
+            0% {
+                transform: translate(-50%, -50%) scale(0.5);
+                opacity: 0;
+            }
+            100% {
+                transform: translate(-50%, -50%) scale(1);
+                opacity: 1;
+            }
+        }
+
+        .celebration-title {
+            font-size: 2.5em;
+            color: #28a745;
+            margin-bottom: 20px;
+            animation: bounce 1s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-10px); }
+            60% { transform: translateY(-5px); }
+        }
+
+        .continue-btn {
+            background: linear-gradient(135deg, #28a745, #20c997);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: 1.1em;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 20px;
+                margin: 10px;
+            }
+            
+            h1 {
+                font-size: 2em;
+            }
+            
+            .current-streak {
+                font-size: 2.5em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 Problem Streak Tracker</h1>
+        <p class="subtitle">Track your coding journey, one problem at a time!</p>
+        
+        <div class="streak-display">
+            <div class="current-streak" id="streakCount">0</div>
+            <div class="streak-label">Current Streak</div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+            </div>
+            <div id="progressText">0 / 100 problems</div>
+        </div>
+
+        <div class="input-section">
+            <input 
+                type="text" 
+                id="problemInput" 
+                class="problem-input" 
+                placeholder="Enter problem number (e.g., LC-1, CF-800A, etc.)"
+                autocomplete="off"
+            >
+            <button class="submit-btn" onclick="addProblem()">
+                ✨ Add Problem to Streak
+            </button>
+        </div>
+
+        <div class="completed-streaks" id="completedStreaks" style="display: none;">
+            <h3>🏆 Completed Streaks</h3>
+            <div id="streakBadges"></div>
+        </div>
+
+        <div class="problem-history">
+            <h3>📝 Recent Problems</h3>
+            <div id="problemList">
+                <p style="color: #7f8c8d; font-style: italic;">No problems added yet. Start your streak!</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentStreak = 0;
+        let problems = [];
+        let completedStreaks = [];
+
+        // Load data from localStorage
+        function loadData() {
+            const saved = localStorage.getItem('problemStreakData');
+            if (saved) {
+                const data = JSON.parse(saved);
+                currentStreak = data.currentStreak || 0;
+                problems = data.problems || [];
+                completedStreaks = data.completedStreaks || [];
+            }
+            updateDisplay();
+        }
+
+        // Save data to localStorage
+        function saveData() {
+            const data = {
+                currentStreak,
+                problems,
+                completedStreaks
+            };
+            localStorage.setItem('problemStreakData', JSON.stringify(data));
+        }
+
+        // Update the display
+        function updateDisplay() {
+            document.getElementById('streakCount').textContent = currentStreak;
+            document.getElementById('progressText').textContent = `${currentStreak} / 100 problems`;
+            
+            const progressPercent = (currentStreak / 100) * 100;
+            document.getElementById('progressFill').style.width = progressPercent + '%';
+
+            // Update problem list
+            const problemList = document.getElementById('problemList');
+            if (problems.length === 0) {
+                problemList.innerHTML = '<p style="color: #7f8c8d; font-style: italic;">No problems added yet. Start your streak!</p>';
+            } else {
+                problemList.innerHTML = problems.slice(-10).reverse().map(problem => 
+                    `<div class="problem-item">${problem}</div>`
+                ).join('');
+            }
+
+            // Update completed streaks
+            const completedStreaksDiv = document.getElementById('completedStreaks');
+            const streakBadges = document.getElementById('streakBadges');
+            
+            if (completedStreaks.length > 0) {
+                completedStreaksDiv.style.display = 'block';
+                streakBadges.innerHTML = completedStreaks.map((streak, index) => 
+                    `<span class="streak-badge">Streak ${index + 1}: 100 problems</span>`
+                ).join('');
+            } else {
+                completedStreaksDiv.style.display = 'none';
+            }
+        }
+
+        // Add a problem
+        function addProblem() {
+            const input = document.getElementById('problemInput');
+            const problemNumber = input.value.trim();
+            
+            if (!problemNumber) {
+                alert('Please enter a problem number!');
+                return;
+            }
+
+            // Check if problem already exists
+            if (problems.includes(problemNumber)) {
+                alert('This problem is already in your streak!');
+                return;
+            }
+
+            problems.push(problemNumber);
+            currentStreak++;
+            input.value = '';
+
+            // Check if streak is complete
+            if (currentStreak >= 100) {
+                showCelebration();
+            } else {
+                updateDisplay();
+                saveData();
+            }
+        }
+
+        // Show celebration animation
+        function showCelebration() {
+            // Create confetti
+            createConfetti();
+            
+            // Show celebration modal
+            const modal = document.createElement('div');
+            modal.className = 'celebration-modal';
+            modal.innerHTML = `
+                <div class="celebration-title">🎉 AMAZING! 🎉</div>
+                <h2>You've achieved 100 problems streak!</h2>
+                <p>Congratulations on your dedication and hard work!</p>
+                <p><strong>Problems completed:</strong> ${problems.length}</p>
+                <button class="continue-btn" onclick="startNewStreak()">Start New Streak 🚀</button>
+            `;
+            document.body.appendChild(modal);
+
+            // Save completed streak
+            completedStreaks.push({
+                problems: [...problems],
+                completedAt: new Date().toISOString()
+            });
+        }
+
+        // Create confetti animation
+        function createConfetti() {
+            const celebration = document.createElement('div');
+            celebration.className = 'celebration';
+            document.body.appendChild(celebration);
+
+            const colors = ['#ff6b6b', '#4ecdc4', '#45b7d1', '#96ceb4', '#feca57', '#ff9ff3', '#54a0ff'];
+            
+            for (let i = 0; i < 100; i++) {
+                setTimeout(() => {
+                    const confetti = document.createElement('div');
+                    confetti.className = 'confetti';
+                    confetti.style.left = Math.random() * 100 + '%';
+                    confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                    confetti.style.animationDelay = Math.random() * 2 + 's';
+                    celebration.appendChild(confetti);
+                }, i * 30);
+            }
+
+            // Remove celebration after animation
+            setTimeout(() => {
+                document.body.removeChild(celebration);
+            }, 5000);
+        }
+
+        // Start new streak
+        function startNewStreak() {
+            // Remove modal
+            const modal = document.querySelector('.celebration-modal');
+            if (modal) {
+                document.body.removeChild(modal);
+            }
+
+            // Reset current streak but keep problems in completed streaks
+            currentStreak = 0;
+            problems = [];
+            
+            updateDisplay();
+            saveData();
+        }
+
+        // Handle Enter key press
+        document.getElementById('problemInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                addProblem();
+            }
+        });
+
+        // Load data on page load
+        loadData();
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'98115c5723880c66',t:'MTc1ODIwMzkzMy4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
